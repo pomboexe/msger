@@ -50,6 +50,7 @@
       padding: 10px;
       border-top: 1px solid #ccc;
       background: white;
+      position: relative;
     }
 
     #name-input {
@@ -58,6 +59,45 @@
 
     #input {
       flex: 1;
+    }
+
+    #emoji-toggle {
+      font-size: 18px;
+      line-height: 1;
+      padding: 5px 8px;
+    }
+
+    #emoji-picker {
+      display: none;
+      position: absolute;
+      right: 72px;
+      bottom: 52px;
+      width: 220px;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      background: white;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      gap: 6px;
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+
+    #emoji-picker.open {
+      display: flex;
+    }
+
+    .emoji-option {
+      border: 0;
+      background: transparent;
+      font-size: 18px;
+      padding: 4px;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+
+    .emoji-option:hover {
+      background: #f2f2f2;
     }
 
     button {
@@ -75,7 +115,9 @@
   <div id="input-area">
     <input id="name-input" placeholder="Seu nome">
     <input id="input" placeholder="Digite algo...">
+    <button id="emoji-toggle" type="button" aria-label="Abrir emojis">&#128515;</button>
     <button onclick="enviar()">Enviar</button>
+    <div id="emoji-picker" aria-hidden="true"></div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -83,6 +125,61 @@
     const socket = io();
     const chat = document.getElementById("chat");
     const input = document.getElementById("input");
+    const emojiToggle = document.getElementById("emoji-toggle");
+    const emojiPicker = document.getElementById("emoji-picker");
+    const emojis = [
+      "\u{1F600}", "\u{1F601}", "\u{1F602}", "\u{1F60D}",
+      "\u{1F609}", "\u{1F622}", "\u{1F621}", "\u{1F44D}",
+      "\u{1F44F}", "\u{1F389}", "\u{1F525}", "\u{2764}\u{FE0F}"
+    ];
+
+    function abrirEmojis() {
+      emojiPicker.classList.add("open");
+      emojiPicker.setAttribute("aria-hidden", "false");
+    }
+
+    function fecharEmojis() {
+      emojiPicker.classList.remove("open");
+      emojiPicker.setAttribute("aria-hidden", "true");
+    }
+
+    function alternarEmojis() {
+      if (emojiPicker.classList.contains("open")) {
+        fecharEmojis();
+      } else {
+        abrirEmojis();
+      }
+    }
+
+    function inserirNoCursor(texto) {
+      const inicio = input.selectionStart ?? input.value.length;
+      const fim = input.selectionEnd ?? input.value.length;
+      input.value = input.value.slice(0, inicio) + texto + input.value.slice(fim);
+      const novaPosicao = inicio + texto.length;
+      input.focus();
+      input.setSelectionRange(novaPosicao, novaPosicao);
+    }
+
+    emojis.forEach((emoji) => {
+      const botaoEmoji = document.createElement("button");
+      botaoEmoji.type = "button";
+      botaoEmoji.className = "emoji-option";
+      botaoEmoji.textContent = emoji;
+      botaoEmoji.addEventListener("click", () => {
+        inserirNoCursor(emoji);
+      });
+      emojiPicker.appendChild(botaoEmoji);
+    });
+
+    emojiToggle.addEventListener("click", alternarEmojis);
+
+    document.addEventListener("click", (event) => {
+      const clicouNoToggle = event.target === emojiToggle;
+      const clicouNoPicker = emojiPicker.contains(event.target);
+      if (!clicouNoToggle && !clicouNoPicker) {
+        fecharEmojis();
+      }
+    });
 
     function enviar() {
       const nome = document.getElementById("name-input").value.trim();
@@ -96,6 +193,7 @@
       });
 
       input.value = "";
+      fecharEmojis();
     }
 
     // ✅ Enviar ao apertar ENTER
