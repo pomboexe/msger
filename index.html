@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chat Interno</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    h2 {
+      margin: 10px;
+    }
+
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      background: #f2f2f2;
+    }
+
+    .mensagem {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bubble {
+      max-width: 50%;
+      background: white;
+      padding: 8px;
+      border-radius: 8px;
+      white-space: pre-wrap;     /* 🔥 preserva ASCII */
+      font-family: monospace;    /* 🔥 alinhamento perfeito */
+      word-wrap: break-word;
+    }
+
+    strong {
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+
+    #input-area {
+      display: flex;
+      gap: 5px;
+      padding: 10px;
+      border-top: 1px solid #ccc;
+      background: white;
+    }
+
+    #name-input {
+      width: 130px;
+    }
+
+    #input {
+      flex: 1;
+    }
+
+    button {
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Chat</h2>
+
+  <div id="chat"></div>
+
+  <div id="input-area">
+    <input id="name-input" placeholder="Seu nome">
+    <input id="input" placeholder="Digite algo...">
+    <button onclick="enviar()">Enviar</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const chat = document.getElementById("chat");
+    const input = document.getElementById("input");
+
+    function enviar() {
+      const nome = document.getElementById("name-input").value.trim();
+      const texto = input.value;
+
+      if (!nome || !texto) return;
+
+      socket.emit("message", {
+        nome: nome,
+        texto: texto
+      });
+
+      input.value = "";
+    }
+
+    // ✅ Enviar ao apertar ENTER
+    input.addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        enviar();
+      }
+    });
+
+    socket.on("message", (data) => {
+      const container = document.createElement("div");
+      container.className = "mensagem";
+
+      const nome = document.createElement("strong");
+      nome.textContent = data.nome;
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = data.texto;
+
+      container.appendChild(nome);
+      container.appendChild(bubble);
+
+      chat.appendChild(container);
+
+      // ✅ Scroll automático para baixo
+      chat.scrollTop = chat.scrollHeight;
+    });
+  </script>
+
+</body>
+</html>
